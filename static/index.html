@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Yubi Bond Pricing Engine</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #0f1117; --surface: #1a1d27; --border: #2a2d3a;
+    --text: #e4e4e7; --muted: #71717a; --accent: #6366f1;
+    --green: #22c55e; --red: #ef4444; --yellow: #eab308;
+    color-scheme: dark;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family: 'Inter', -apple-system, sans-serif; background: var(--bg); color: var(--text); min-height:100vh; }
+  .header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 16px 32px; display:flex; align-items:center; gap:16px; }
+  .header h1 { font-size: 20px; font-weight: 700; }
+  .header .badge { background: var(--accent); color: white; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; }
+  .container { max-width: 1400px; margin: 0 auto; padding: 24px; }
+  .grid { display: grid; grid-template-columns: 380px 1fr; gap: 24px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 24px; }
+  .card h2 { font-size: 14px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 16px; }
+  .form-group { margin-bottom: 14px; }
+  .form-group label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+  .form-group input, .form-group select { width: 100%; padding: 8px 12px; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; color: var(--text); font-size: 14px; }
+  .form-group input:focus, .form-group select:focus { outline: none; border-color: var(--accent); }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  button.primary { width: 100%; padding: 10px; background: var(--accent); color: white; border: none; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; margin-top: 8px; }
+  button.primary:hover { opacity: 0.9; }
+  button.primary:disabled { opacity: 0.5; cursor: not-allowed; }
+  .metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 24px; }
+  .metric { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 14px; }
+  .metric .label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+  .metric .value { font-size: 22px; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .metric .value.green { color: var(--green); }
+  .metric .value.accent { color: var(--accent); }
+  .charts { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 24px; }
+  .chart-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
+  .chart-card h3 { font-size: 13px; color: var(--muted); margin-bottom: 12px; text-transform: uppercase; letter-spacing: 0.05em; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; padding: 8px; color: var(--muted); border-bottom: 1px solid var(--border); font-weight: 500; }
+  td { padding: 8px; border-bottom: 1px solid var(--border); font-variant-numeric: tabular-nums; }
+  .error { color: var(--red); font-size: 13px; margin-top: 8px; }
+  .scenario-table { margin-top: 24px; }
+  .pnl-pos { color: var(--green); }
+  .pnl-neg { color: var(--red); }
+
+  @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } .charts { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="header">
+  <h1>Yubi Bond Pricing Engine</h1>
+  <span class="badge">v1.0</span>
+</div>
+<div class="container">
+  <div class="grid">
+    <div>
+      <div class="card">
+        <h2>Bond Parameters</h2>
+        <div class="form-group">
+          <label>Face Value</label>
+          <input type="number" id="faceValue" value="1000" step="100">
+        </div>
+        <div class="form-group">
+          <label>Coupon Rate (%)</label>
+          <input type="number" id="couponRate" value="5.0" step="0.1">
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Settlement Date</label>
+            <input type="date" id="settlement" value="2025-01-15">
+          </div>
+          <div class="form-group">
+            <label>Maturity Date</label>
+            <input type="date" id="maturity" value="2030-06-15">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Frequency</label>
+            <select id="frequency">
+              <option value="1">Annual</option>
+              <option value="2" selected>Semi-Annual</option>
+              <option value="4">Quarterly</option>
+              <option value="12">Monthly</option>
+              <option value="0">Zero Coupon</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Day Count</label>
+            <select id="dayCount">
+              <option value="ACT/ACT" selected>ACT/ACT</option>
+              <option value="ACT/360">ACT/360</option>
+              <option value="ACT/365">ACT/365</option>
+              <option value="30/360">30/360</option>
+              <option value="30E/360">30E/360</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Yield to Maturity (%)</label>
+          <input type="number" id="ytm" value="4.5" step="0.01">
+        </div>
+        <button class="primary" id="calcBtn" onclick="calculate()">Calculate</button>
+        <div id="error" class="error"></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="metrics" id="metricsPanel" style="display:none">
+        <div class="metric"><div class="label">Clean Price</div><div class="value accent" id="mClean">-</div></div>
+        <div class="metric"><div class="label">Dirty Price</div><div class="value" id="mDirty">-</div></div>
+        <div class="metric"><div class="label">Accrued Interest</div><div class="value" id="mAccrued">-</div></div>
+        <div class="metric"><div class="label">YTM</div><div class="value green" id="mYtm">-</div></div>
+        <div class="metric"><div class="label">Modified Duration</div><div class="value" id="mModDur">-</div></div>
+        <div class="metric"><div class="label">Macaulay Duration</div><div class="value" id="mMacDur">-</div></div>
+        <div class="metric"><div class="label">Convexity</div><div class="value" id="mConvex">-</div></div>
+        <div class="metric"><div class="label">DV01</div><div class="value" id="mDv01">-</div></div>
+      </div>
+
+      <div class="charts" id="chartsPanel" style="display:none">
+        <div class="chart-card">
+          <h3>Cash Flow Schedule</h3>
+          <canvas id="cfChart"></canvas>
+        </div>
+        <div class="chart-card">
+          <h3>Price Sensitivity (Price vs Yield)</h3>
+          <canvas id="sensChart"></canvas>
+        </div>
+      </div>
+
+      <div class="card scenario-table" id="cfTableCard" style="display:none">
+        <h2>Cash Flow Details</h2>
+        <table>
+          <thead><tr><th>Date</th><th>Coupon</th><th>Principal</th><th>Total</th><th>DCF</th></tr></thead>
+          <tbody id="cfTable"></tbody>
+        </table>
+      </div>
+
+      <div class="card scenario-table" id="scenarioCard" style="display:none">
+        <h2>Yield Shock Scenario Analysis</h2>
+        <table>
+          <thead><tr><th>Shock (bps)</th><th>New YTM</th><th>New Price</th><th>P&L</th><th>P&L %</th></tr></thead>
+          <tbody id="scenarioTable"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+let cfChartObj = null, sensChartObj = null;
+
+async function calculate() {
+  const btn = document.getElementById('calcBtn');
+  const errEl = document.getElementById('error');
+  btn.disabled = true; errEl.textContent = '';
+
+  const settlement = document.getElementById('settlement').value;
+  const maturity = document.getElementById('maturity').value;
+
+  if (!settlement || !maturity) {
+    errEl.textContent = 'Please select both settlement and maturity dates';
+    btn.disabled = false;
+    return;
+  }
+
+  if (settlement >= maturity) {
+    errEl.textContent = 'Settlement date must be before maturity date';
+    btn.disabled = false;
+    return;
+  }
+
+  const params = {
+    face_value: +document.getElementById('faceValue').value,
+    coupon_rate: +document.getElementById('couponRate').value / 100,
+    settlement: settlement,
+    maturity: maturity,
+    frequency: +document.getElementById('frequency').value,
+    day_count: document.getElementById('dayCount').value,
+    ytm: +document.getElementById('ytm').value / 100,
+  };
+
+  try {
+    const [priceRes, elastRes, scenRes] = await Promise.all([
+      fetch('/api/price', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(params) }),
+      fetch('/api/elasticity', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ ...params, base_ytm: params.ytm, yield_shock_bps: 10 }) }),
+      fetch('/api/scenario', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ ...params, base_ytm: params.ytm, shocks_bps: [-200,-150,-100,-50,-25,0,25,50,100,150,200] }) }),
+    ]);
+
+    if (!priceRes.ok) { const e = await priceRes.json(); throw new Error(e.detail || 'Pricing failed'); }
+    const price = await priceRes.json();
+    const elast = elastRes.ok ? await elastRes.json() : null;
+    const scen = scenRes.ok ? await scenRes.json() : null;
+
+    document.getElementById('metricsPanel').style.display = '';
+    document.getElementById('mClean').textContent = price.clean_price.toFixed(4);
+    document.getElementById('mDirty').textContent = price.dirty_price.toFixed(4);
+    document.getElementById('mAccrued').textContent = price.accrued_interest.toFixed(4);
+    document.getElementById('mYtm').textContent = (price.ytm * 100).toFixed(4) + '%';
+    document.getElementById('mModDur').textContent = price.modified_duration.toFixed(4);
+    document.getElementById('mMacDur').textContent = price.macaulay_duration.toFixed(4);
+    document.getElementById('mConvex').textContent = price.convexity.toFixed(4);
+    document.getElementById('mDv01').textContent = price.dv01.toFixed(4);
+
+    // Cash flow chart
+    document.getElementById('chartsPanel').style.display = '';
+    const cfLabels = price.cash_flows.map(c => c.date);
+    const cfCoupons = price.cash_flows.map(c => c.coupon);
+    const cfPrincipal = price.cash_flows.map(c => c.principal);
+
+    if (cfChartObj) cfChartObj.destroy();
+    cfChartObj = new Chart(document.getElementById('cfChart'), {
+      type: 'bar',
+      data: {
+        labels: cfLabels,
+        datasets: [
+          { label: 'Coupon', data: cfCoupons, backgroundColor: '#6366f1' },
+          { label: 'Principal', data: cfPrincipal, backgroundColor: '#22c55e' },
+        ]
+      },
+      options: { responsive:true, scales: { x:{stacked:true, ticks:{color:'#71717a'}}, y:{stacked:true, ticks:{color:'#71717a'}} }, plugins:{legend:{labels:{color:'#e4e4e7'}}} }
+    });
+
+    // Sensitivity chart
+    if (elast && elast.price_sensitivity_curve) {
+      const sLabels = elast.price_sensitivity_curve.map(p => p.yield_pct.toFixed(2)+'%');
+      const sPrices = elast.price_sensitivity_curve.map(p => p.price);
+      if (sensChartObj) sensChartObj.destroy();
+      sensChartObj = new Chart(document.getElementById('sensChart'), {
+        type: 'line',
+        data: { labels: sLabels, datasets: [{ label: 'Price', data: sPrices, borderColor: '#6366f1', backgroundColor: 'rgba(99,102,241,0.1)', fill: true, tension: 0.3, pointRadius: 1 }] },
+        options: { responsive:true, scales: { x:{ticks:{color:'#71717a',maxTicksLimit:8}}, y:{ticks:{color:'#71717a'}} }, plugins:{legend:{labels:{color:'#e4e4e7'}}} }
+      });
+    }
+
+    // Cash flow table
+    document.getElementById('cfTableCard').style.display = '';
+    document.getElementById('cfTable').innerHTML = price.cash_flows.map(c =>
+      `<tr><td>${c.date}</td><td>${c.coupon.toFixed(2)}</td><td>${c.principal.toFixed(2)}</td><td>${c.total.toFixed(2)}</td><td>${c.dcf.toFixed(6)}</td></tr>`
+    ).join('');
+
+    // Scenario table
+    if (scen && scen.scenarios) {
+      document.getElementById('scenarioCard').style.display = '';
+      document.getElementById('scenarioTable').innerHTML = scen.scenarios.map(s =>
+        `<tr><td>${s.shock_bps > 0 ? '+':''}${s.shock_bps}</td><td>${s.new_ytm_pct.toFixed(2)}%</td><td>${s.new_price.toFixed(4)}</td><td class="${s.pnl>=0?'pnl-pos':'pnl-neg'}">${s.pnl>=0?'+':''}${s.pnl.toFixed(4)}</td><td class="${s.pnl_pct>=0?'pnl-pos':'pnl-neg'}">${s.pnl_pct>=0?'+':''}${s.pnl_pct.toFixed(2)}%</td></tr>`
+      ).join('');
+    }
+  } catch(e) {
+    errEl.textContent = e.message;
+  } finally {
+    btn.disabled = false;
+  }
+}
+</script>
+</body>
+</html>

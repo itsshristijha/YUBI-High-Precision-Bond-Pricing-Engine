@@ -1,0 +1,82 @@
+[
+  {
+    "name": "US Treasury 5Y Semi-Annual",
+    "face_value": 1000,
+    "coupon_rate": 0.05,
+    "settlement": "2025-01-15",
+    "maturity": "2030-06-15",
+    "frequency": 2,
+    "day_count": "ACT/ACT",
+    "ytm": 0.045
+  },
+  {
+    "name": "Corporate Bond 10Y Annual",
+    "face_value": 1000,
+    "coupon_rate": 0.07,
+    "settlement": "2025-03-01",
+    "maturity": "2035-03-01",
+    "frequency": 1,
+    "day_count": "30/360",
+    "ytm": 0.065
+  },
+  {
+    "name": "Zero-Coupon Treasury 3Y",
+    "face_value": 1000,
+    "coupon_rate": 0.0,
+    "settlement": "2025-01-01",
+    "maturity": "2028-01-01",
+    "frequency": 0,
+    "day_count": "ACT/365",
+    "ytm": 0.04
+  },
+  {
+    "name": "High-Yield Quarterly 7Y",
+    "face_value": 1000,
+    "coupon_rate": 0.09,
+    "settlement": "2025-02-15",
+    "maturity": "2032-02-15",
+    "frequency": 4,
+    "day_count": "ACT/360",
+    "ytm": 0.085
+  },
+  {
+    "name": "Euro-Style Monthly 2Y",
+    "face_value": 1000,
+    "coupon_rate": 0.03,
+    "settlement": "2025-04-01",
+    "maturity": "2027-04-01",
+    "frequency": 12,
+    "day_count": "30E/360",
+    "ytm": 0.035
+  },
+  {
+    "name": "Premium Bond (Coupon > YTM)",
+    "face_value": 1000,
+    "coupon_rate": 0.08,
+    "settlement": "2025-01-15",
+    "maturity": "2030-01-15",
+    "frequency": 2,
+    "day_count": "ACT/ACT",
+    "ytm": 0.05
+  },
+  {
+    "name": "Deep Discount Bond",
+    "face_value": 1000,
+    "coupon_rate": 0.02,
+    "settlement": "2025-06-01",
+    "maturity": "2045-06-01",
+    "frequency": 2,
+    "day_count": "30/360",
+    "ytm": 0.06
+  },
+  {
+    "name": "Short-Term Bond (6 months)",
+    "face_value": 1000,
+    "coupon_rate": 0.04,
+    "settlement": "2025-01-15",
+    "maturity": "2025-07-15",
+    "frequency": 2,
+    "day_count": "ACT/ACT",
+    "ytm": 0.038
+  }
+]
